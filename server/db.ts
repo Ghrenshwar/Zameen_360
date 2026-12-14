@@ -14,8 +14,14 @@ export async function database(memory = false): Promise<Db> {
     pg.types.setTypeParser(20, (v) =>
       Number.isSafeInteger(+v) ? Number(v) : v,
     );
+    let connectionString = process.env.DATABASE_URL;
+    if (process.env.VERCEL) {
+      const url = new URL(connectionString);
+      url.searchParams.set("sslmode", "verify-full");
+      connectionString = url.href;
+    }
     const pool = new pg.Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString,
       max: process.env.VERCEL ? 4 : 12,
       connectionTimeoutMillis: 12000,
     });
