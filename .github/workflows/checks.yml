@@ -1,0 +1,47 @@
+name: Test and package
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 4s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm test
+        env:
+          TEST_POSTGRES: postgresql://postgres:ci-only@localhost:5432/postgres
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ui
+      - run: npm ci --prefix mobile
+      - run: npm run check --prefix mobile
+      - run: docker build -t zameen360:${{ github.sha }} .
+      - name: Validate a backup in an empty database
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: ci-only
+        run: |
+          createdb source_check
+          createdb restore_check
+          DATABASE_URL=postgresql://postgres:ci-only@localhost:5432/source_check node --import tsx --input-type=module -e "import {database} from './server/db.ts'; const db=await database();await db.q(\"insert into users(name,pass) values ('restore-check','disabled')\");await db.close()"
+          pg_dump -Fc source_check -f check.dump
+          pg_restore --exit-on-error -d restore_check check.dump
+          test "$(psql restore_check -Atc 'select count(*) from users')" = 1

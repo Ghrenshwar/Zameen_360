@@ -1,0 +1,146 @@
+.project {
+  max-width: 1680px;
+  padding: 22px 3% 64px;
+  gap: 12px;
+}
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 305px;
+  align-items: start;
+  gap: 16px;
+}
+.canvas-panel {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  overflow: hidden;
+}
+.tools,
+.map-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 12px;
+}
+.tools button,
+.workbench aside .row > button:not(.primary, .outline) {
+  border-radius: 7px;
+  padding: 8px;
+}
+.tools .chosen,
+.tools button:hover {
+  background: var(--pale);
+}
+.tools select {
+  width: auto;
+  font-size: 13px;
+  padding: 7px;
+}
+.board,
+.drawing {
+  background-color: var(--surface);
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border-block: 1px solid var(--line);
+}
+.map {
+  display: block;
+  width: 100%;
+  height: clamp(420px, 58vh, 820px);
+  touch-action: none;
+  user-select: none;
+}
+.map-foot {
+  font-size: 12px;
+  color: var(--sub);
+  justify-content: space-between;
+}
+.dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid #0002;
+}
+.workbench aside {
+  max-height: 76vh;
+  overflow: auto;
+  gap: 13px;
+}
+.workbench .fields {
+  grid-template-columns: 1fr 1fr;
+}
+.inline fieldset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inline button {
+  white-space: nowrap;
+}
+.stat {
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--pale);
+  text-transform: capitalize;
+}
+progress {
+  flex: 1;
+  accent-color: var(--green);
+}
+.scan {
+  position: relative;
+}
+.scan canvas {
+  width: 100%;
+  display: block;
+}
+.scan svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.drawing {
+  width: 100%;
+  max-height: 320px;
+}
+#print-map {
+  display: none;
+}
+@media print {
+  #root {
+    display: none;
+  }
+  #print-map {
+    display: block;
+    max-width: 100%;
+    max-height: 95vh;
+  }
+  @page {
+    size: landscape;
+  }
+}
+@media (max-width: 880px) {
+  .workbench {
+    grid-template-columns: 1fr;
+  }
+  .map {
+    height: 55vh;
+    min-height: 340px;
+  }
+  .tools {
+    gap: 3px;
+  }
+  .project .outline,
+  .project .primary {
+    padding: 9px 12px;
+  }
+  .workbench aside {
+    max-height: none;
+  }
+  .project {
+    padding: 18px 3% 60px;
+  }
+}

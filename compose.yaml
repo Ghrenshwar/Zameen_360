@@ -1,0 +1,61 @@
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment: &db
+      POSTGRES_USER: ${POSTGRES_USER:-zameen}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a strong database password}
+      POSTGRES_DB: ${POSTGRES_DB:-zameen}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+  web:
+    build:
+      context: .
+      args:
+        VITE_MAPBOX_TOKEN: ${VITE_MAPBOX_TOKEN:-}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Use an application role on db port 5432}
+      APP_ORIGIN: ${APP_ORIGIN:?Public HTTPS origin required}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      SMS_SECRET: ${SMS_SECRET:-}
+      SMS_URL: ${SMS_URL:-}
+    ports:
+      - "127.0.0.1:5173:5173"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+  backup:
+    image: postgres:17
+    environment:
+      <<: *db
+    volumes:
+      - backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        umask 077
+        export PGPASSWORD="$$POSTGRES_PASSWORD"
+        while true
+        do
+          file="/backups/zameen-$$(date -u +%Y%m%dT%H%M%SZ).dump"
+          pg_dump -h db -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Fc -f "$$file.partial"
+          pg_restore --list "$$file.partial" >/dev/null
+          mv "$$file.partial" "$$file"
+          sleep 86400
+        done
+    restart: unless-stopped
+volumes:
+  database:
+  backups:

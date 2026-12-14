@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Zameen360",
+    "platforms": ["android", "ios"],
+    "slug": "zameen360",
+    "version": "0.1.0",
+    "userInterfaceStyle": "automatic",
+    "scheme": "zameen360",
+    "orientation": "default",
+    "ios": {
+      "bundleIdentifier": "in.zameen360.app",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Use your location to position the land map.",
+        "NSPhotoLibraryUsageDescription": "Select property photos and scanned layouts.",
+        "NSCameraUsageDescription": "Photograph a property or a survey map.",
+        "NSMicrophoneUsageDescription": "Use voice to describe a property search."
+      }
+    },
+    "android": {
+      "package": "in.zameen360.app",
+      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
+      "versionCode": 1
+    }
+  }
+}
