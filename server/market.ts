@@ -1,12 +1,12 @@
 import type { Router } from "express";
-import { search } from "./search";
-import { social } from "./social";
+import { search } from "./search.js";
+import { social } from "./social.js";
 import multer from "multer";
 import sharp from "sharp";
 import { z } from "zod";
-import type { Db } from "./db";
-import { check, Failure, uid } from "./auth";
-import { listing, measure, price } from "../shared/land";
+import type { Db } from "./db.js";
+import { check, Failure, uid } from "./auth.js";
+import { listing, measure, price } from "../shared/land.js";
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { files: 7, fileSize: 8 * 1024 * 1024, fields: 2, fieldSize: 64000 },

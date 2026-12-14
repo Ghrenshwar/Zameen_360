@@ -8,7 +8,7 @@ import {
   point,
   simple,
   type Point,
-} from "./land";
+} from "./land.js";
 export const disclaimer =
   "Preliminary digital planning layout – Subject to survey, engineering review and statutory approvals.";
 export const kinds = [

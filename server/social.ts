@@ -1,8 +1,8 @@
 import type { Router } from "express";
 import { z } from "zod";
-import type { Db } from "./db";
-import { uid, check } from "./auth";
-import { schema, search } from "./search";
+import type { Db } from "./db.js";
+import { uid, check } from "./auth.js";
+import { schema, search } from "./search.js";
 export function social(api: Router, { q, tx }: Db) {
   api.get("/searches", async (_, res) =>
     res.json(

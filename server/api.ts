@@ -1,17 +1,19 @@
-import { market } from "./market";
-import { projects } from "./projects";
+import { market } from "./market.js";
+import { projects } from "./projects.js";
 import express from "express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import { ZodError } from "zod";
-import { auth, Failure } from "./auth";
-import type { Db } from "./db";
+import { auth, Failure } from "./auth.js";
+import type { Db } from "./db.js";
 export function application(db: Db, built = true) {
   const app = express(),
     api = express.Router();
   app.disable("x-powered-by");
-  const hops = Number(process.env.TRUST_PROXY_HOPS || 0);
+  const hops = Number(
+    process.env.TRUST_PROXY_HOPS || (process.env.VERCEL ? 1 : 0),
+  );
   if (Number.isInteger(hops) && hops > 0) app.set("trust proxy", hops);
   if (process.env.NODE_ENV === "production")
     api.use((req, res, next) => {
@@ -64,7 +66,10 @@ export function application(db: Db, built = true) {
       (req.get("X-Zameen") !== "1" ||
         (req.get("origin") &&
           req.get("origin") !==
-            (process.env.APP_ORIGIN || req.protocol + "://" + req.get("host"))))
+            (process.env.APP_ORIGIN ||
+              (process.env.VERCEL ? "https" : req.protocol) +
+                "://" +
+                req.get("host"))))
     )
       return next(new Failure("Invalid origin", 403));
     next();
@@ -79,11 +84,9 @@ export function application(db: Db, built = true) {
   api.use((_, res) => res.status(404).json({ error: "Unknown endpoint" }));
   api.use(((err, req, res, next) => {
     if (err instanceof ZodError)
-      return res
-        .status(400)
-        .json({
-          error: err.issues[0].path.join(".") + " " + err.issues[0].message,
-        });
+      return res.status(400).json({
+        error: err.issues[0].path.join(".") + " " + err.issues[0].message,
+      });
     if (err instanceof Failure)
       return res.status(err.code).json({ error: err.message });
     if (err.code === "23505")

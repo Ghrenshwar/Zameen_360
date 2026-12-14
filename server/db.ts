@@ -1,7 +1,6 @@
 import { readFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
-import { PGlite } from "@electric-sql/pglite";
 export type Row = Record<string, any>;
 export type Query = (sql: string, values?: unknown[]) => Promise<Row[]>;
 export type Db = {
@@ -17,8 +16,12 @@ export async function database(memory = false): Promise<Db> {
     );
     const pool = new pg.Pool({
       connectionString: process.env.DATABASE_URL,
-      max: 12,
+      max: process.env.VERCEL ? 4 : 12,
+      connectionTimeoutMillis: 12000,
     });
+    pool.on("error", (error) =>
+      console.error("Idle PostgreSQL connection failed", error.name),
+    );
     db = {
       q: async (s, v) => (await pool.query(s, v)).rows,
       tx: async (fn) => {
@@ -38,8 +41,12 @@ export async function database(memory = false): Promise<Db> {
       close: () => pool.end(),
     };
   } else {
-    if (process.env.NODE_ENV === "production")
+    if (
+      process.env.NODE_ENV === "production" ||
+      (process.env.VERCEL && !memory)
+    )
       throw Error("DATABASE_URL required");
+    const { PGlite } = await import("@electric-sql/pglite");
     const dir =
       process.env.PGLITE_PATH ||
       (process.env.LOCALAPPDATA

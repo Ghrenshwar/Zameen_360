@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { factor } from "../shared/land";
-import { check } from "./auth";
-import type { Query, Row } from "./db";
+import { factor } from "../shared/land.js";
+import { check } from "./auth.js";
+import type { Query, Row } from "./db.js";
 const str = z.string().max(150).optional();
 const num = z.coerce.number().min(0).max(1e13).optional();
 export const schema = z.object({

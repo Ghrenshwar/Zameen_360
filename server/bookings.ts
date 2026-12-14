@@ -1,9 +1,9 @@
 import { z } from "zod";
 import type { Router } from "express";
-import type { Db, Query, Row } from "./db";
-import { check, uid, digest } from "./auth";
-import { bookable, type Shape } from "../shared/planning";
-import { sync, log, member, manager, live } from "./projects";
+import type { Db, Query, Row } from "./db.js";
+import { check, uid, digest } from "./auth.js";
+import { bookable, type Shape } from "../shared/planning.js";
+import { sync, log, member, manager, live } from "./projects.js";
 const conflict = "Sorry, this plot has just been reserved by another partner.";
 const request = z.object({
   item: z.uuid(),

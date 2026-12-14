@@ -7,10 +7,10 @@ import {
   validate,
   bookable,
   type Shape,
-} from "../shared/planning";
-import { uid, check, Failure, digest, secret } from "./auth";
-import type { Db, Query, Row } from "./db";
-import { bookings } from "./bookings";
+} from "../shared/planning.js";
+import { uid, check, Failure, digest, secret } from "./auth.js";
+import type { Db, Query, Row } from "./db.js";
+import { bookings, sweep } from "./bookings.js";
 export const live = "status NOT IN ('Cancelled','Released','Rejected')";
 export const sync = new EventEmitter();
 sync.setMaxListeners(0);
@@ -94,6 +94,14 @@ async function join(q: Query, id: string, actor: string, role: string) {
 export const manager = (p: Row) => ["Owner", "Administrator"].includes(p.role);
 export function projects(api: Router, db: Db) {
   const { q, tx } = db;
+  // A function may be frozen between requests. Reconcile before reading inventory.
+  if (process.env.VERCEL) {
+    api.use("/projects", async (_req, res, next) => {
+      uid(res);
+      await sweep(db);
+      next();
+    });
+  }
   api.get("/projects", async (_, res) => {
     const rows = await q(
       `SELECT p.id,p.name,p.city,p.boundary,p.revision,p.locked,m.role,
@@ -217,6 +225,7 @@ export function projects(api: Router, db: Db) {
     let last = "";
     const update = async () => {
       try {
+        if (process.env.VERCEL) await sweep(db);
         const [v] = await q(
           "SELECT (SELECT max(id) FROM activity WHERE project=m.project) seq FROM members m JOIN sessions s ON s.actor=m.actor JOIN users u ON u.id=m.actor WHERE m.project=$1 AND m.actor=$2 AND m.active AND s.token=$3 AND s.expires>now() AND NOT u.deleted",
           [id, actor, digest(req.cookies.sid || "")],
@@ -235,9 +244,14 @@ export function projects(api: Router, db: Db) {
       }
     };
     const timer = setInterval(update, 5000);
+    // EventSource reconnects automatically before the function lifetime ends.
+    const reconnect = process.env.VERCEL
+      ? setTimeout(() => res.end(), 270000)
+      : undefined;
     sync.on(id, update);
     res.on("close", () => {
       clearInterval(timer);
+      clearTimeout(reconnect);
       sync.off(id, update);
     });
     await update();

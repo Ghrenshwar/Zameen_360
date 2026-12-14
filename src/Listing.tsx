@@ -103,9 +103,20 @@ export function Listing({
             throw Error("Check the boundary, area and price");
           const fd = new FormData(form),
             out = new FormData();
+          let bytes = 0;
           for (const key of ["photos", "document"])
             for (const f of fd.getAll(key))
-              if (f instanceof File && f.size) out.append(key, f);
+              if (f instanceof File && f.size) {
+                bytes += f.size;
+                out.append(key, f);
+              }
+          if (import.meta.env.VITE_HOSTED_ON_VERCEL && bytes > 4000000)
+            throw Error(
+              t(
+                "Please keep all uploads together under 4 MB.",
+                "सभी अपलोड का कुल आकार 4 एमबी से कम रखें।",
+              ),
+            );
           out.append(
             "data",
             JSON.stringify({
@@ -285,7 +296,11 @@ export function Listing({
             name="photos"
             multiple
             accept="image/png,image/jpeg,image/webp,video/mp4"
-            label="Photos & MP4 • first cover, 6 files up to 8 MB each"
+            label={
+              import.meta.env.VITE_HOSTED_ON_VERCEL
+                ? "Photos & MP4 • 6 files, 4 MB total including document"
+                : "Photos & MP4 • first cover, 6 files up to 8 MB each"
+            }
           />
           <Field
             type="file"
